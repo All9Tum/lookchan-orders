@@ -213,7 +213,7 @@ const DEF={v:3,products:[
  {id:'bset_cc',name:'🤎🤎 Chocolate Set (ถุง)',pack:'bag',mix:{choc:2},price:189,set:1}],
  giftBag:10,freeBagSets:5,parcel:50,sheetUrl:''};
 const DEF_USERS=[{n:'ฟลุ๊ค',p:'1234'},{n:'สนิม',p:'1234'},{n:'ตาตั้ม',p:'1234'}];
-const OPT={channel:['LINE','Facebook','Instagram','คนรู้จัก'],ctype:['ลูกค้าทั่วไป','องค์กร'],ship:['พัสดุ','Grab/Lalamove','นัดรับ','ส่งถึงออฟฟิศ'],extras:['เขียนการ์ด','แยกใบเสร็จ'],paid:['ยังไม่จ่าย','จ่ายแล้ว']};
+const OPT={channel:['คนรู้จัก','LINE','Facebook','Instagram'],ctype:['ลูกค้าทั่วไป','องค์กร'],ship:['พัสดุ','Grab/Lalamove','นัดรับ','ส่งถึงออฟฟิศ'],extras:['เขียนการ์ด','แยกใบเสร็จ'],paid:['ยังไม่จ่าย','จ่ายแล้ว']};
 const ST=['รอทำ','แพ็คแล้ว','ส่งแล้ว'];
 
 let S=JSON.parse(JSON.stringify(DEF)),O=[],USERS=[],me=ls.get('lc.me',null),F,slip=null,busy=false;
@@ -267,7 +267,7 @@ addEventListener('hashchange',()=>go(location.hash.slice(1)));
 document.addEventListener('click',e=>{if(e.target.closest('[data-refresh]'))run('list',{},'อัปเดตแล้ว')});
 
 /* ---------- new order ---------- */
-const blank=()=>({channel:'LINE',ctype:'ลูกค้าทั่วไป',ship:'พัสดุ',extras:[],paid:'ยังไม่จ่าย',qty:{},bags:0});
+const blank=()=>({channel:'คนรู้จัก',ctype:'ลูกค้าทั่วไป',ship:'พัสดุ',extras:[],paid:'ยังไม่จ่าย',qty:{},bags:0});
 const prodDot=p=>{const c=[];Object.entries(p.mix).forEach(([k,n])=>{for(let i=0;i<n;i++)c.push(FLAV.find(f=>f.id===k)?.color||'#999')});return c.length>1?`background:linear-gradient(90deg,${c[0]} 50%,${c[1]} 50%)`:`background:${c[0]}`};
 const jarsOf=p=>Object.values(p.mix||{}).reduce((a,n)=>a+n,0);
 function calc(){const lines=S.products.filter(p=>+F.qty[p.id]>0).map(p=>{const q=+F.qty[p.id];return{p,q,pr:+p.price,sum:q*p.price}});
