@@ -145,7 +145,7 @@ nav.tabs .fab:active span{transform:scale(.94)}
 </style>
 <style>
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;text-align:left}
 .stat.on{border-color:var(--brown);box-shadow:inset 0 -3px 0 var(--gold)}
 .stat small{color:var(--mute);font-size:13px}
 .stat b{font-family:'Playfair Display',Trirong,serif;font-size:clamp(20px,4vw,28px);line-height:1.1;white-space:nowrap}
@@ -155,8 +155,8 @@ nav.tabs .fab:active span{transform:scale(.94)}
 </style>
 <section id="v-list" class="wrap view" hidden>
   <div class="bar"><h2>ออเดอร์</h2><button class="btn" data-refresh>รีเฟรช</button></div>
-  <div class="stats" id="stats"></div>
   <div class="filters"><input id="q" placeholder="ค้นชื่อ / เบอร์ / เลขออเดอร์"></div>
+  <div class="chips" id="lf" style="margin-bottom:14px"></div>
   <div class="olist" id="olist"></div>
 </section>
 
@@ -181,6 +181,24 @@ nav.tabs .fab:active span{transform:scale(.94)}
 .seg button{flex:1;min-height:40px;border:0;background:var(--card);cursor:pointer;font-size:14px}
 .seg button.on{background:var(--brown);color:var(--bg);font-weight:600}
 </style>
+<style>
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}.mrow .amt{font-family:'Playfair Display',Trirong,serif;font-size:20px;color:var(--red);white-space:nowrap}
+.mrow .btn{min-height:40px;font-size:14px;white-space:nowrap}
+@media(max-width:520px){.mrow{grid-template-columns:minmax(0,1fr) auto}.mrow .btn{grid-column:1/-1}}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:14px}
+.rt{width:100%;border-collapse:collapse;font-size:15px}.rt th{color:var(--mute);font-weight:400;text-align:left;font-size:13px}.rt td,.rt th{padding:7px 4px;border-bottom:1px solid var(--line)}.rt .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<section id="v-money" class="wrap view" hidden>
+  <div class="bar"><h2>ยอดเงิน &amp; ค้างชำระ</h2><button class="btn" data-refresh>รีเฟรช</button></div>
+  <div class="stats" id="stats"></div>
+  <div class="card"><h3 style="font-size:18px">ค้างชำระ</h3><p class="muted" style="margin:2px 0 4px">ออเดอร์ที่ยังไม่ได้รับเงิน เรียงตามวันส่ง</p><div id="dueList"></div></div>
+  <div class="mgrid">
+    <div class="card"><h3 style="font-size:18px;margin-bottom:6px">ยอดขายตามสินค้า</h3><table class="rt"><thead><tr><th>สินค้า</th><th class="r">จำนวน</th><th class="r">ยอดเงิน</th></tr></thead><tbody id="byProd"></tbody></table></div>
+    <div class="card"><h3 style="font-size:18px;margin-bottom:6px">ยอดขายตามคนขาย</h3><table class="rt"><thead><tr><th>คนขาย</th><th class="r">ออเดอร์</th><th class="r">ยอดเงิน</th></tr></thead><tbody id="bySeller"></tbody></table></div>
+  </div>
+</section>
+
 <style>
 .sec{font-size:20px;margin:6px 0 10px}
 .days{display:flex;flex-direction:column;gap:10px}
@@ -302,14 +320,14 @@ $('#lgGo').onclick=doLogin;$('#lgPin').onkeydown=e=>{if(e.key==='Enter')doLogin(
 $('#logout').onclick=()=>{me=null;ls.set('lc.me',null);pick=null;showLogin()};
 
 /* ---------- tabs ---------- */
-const ic={sheet:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>',new:'<path d="M12 5v14M5 12h14"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/>',pack:'<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'};
-const TABS=[['new','รับออเดอร์'],['list','ออเดอร์'],['pack','หลังบ้าน'],['set','ตั้งค่า']];
+const ic={money:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',sheet:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>',new:'<path d="M12 5v14M5 12h14"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/>',pack:'<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'};
+const TABS=[['list','ออเดอร์'],['money','ยอดเงิน'],['new','เพิ่มออเดอร์'],['pack','หลังบ้าน'],['set','ตั้งค่า']];
 let cur='new';
 function go(t){if(!TABS.some(x=>x[0]===t))t='new';cur=t;$$('.view').forEach(v=>v.hidden=v.id!=='v-'+t);
  const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>`,tb=k=>`<button class="tb${k===t?' on':''}" data-t="${k}">${svg(k)}${TABS.find(x=>x[0]===k)[1]}</button>`;
- $('#tabs').innerHTML=tb('list')+tb('pack')+`<button class="fab${t==='new'?' on':''}" data-t="new" aria-label="รับออเดอร์ใหม่"><span>${svg('new')}</span>รับออเดอร์</button>`+(S.sheetUrl?`<a class="tb" href="${esc(S.sheetUrl)}" target="_blank" rel="noopener">${svg('sheet')}Sheet</a>`:`<button class="tb" data-sheet>${svg('sheet')}Sheet</button>`)+tb('set');refreshView()}
-function refreshView(){({list:renderList,pack:renderPack,set:renderSet,new:()=>{renderProds();ticket()}})[cur]?.()}
-$('#tabs').onclick=e=>{if(e.target.closest('[data-sheet]'))return toast(API?'กำลังโหลดลิงก์ Sheet ลองอีกครั้ง':'โหมดทดลองไม่มี Google Sheet');const b=e.target.closest('[data-t]');if(!b)return;go(b.dataset.t);scrollTo(0,0);if(!GAS)try{history.replaceState(null,'','#'+b.dataset.t)}catch(x){}};
+ $('#tabs').innerHTML=tb('list')+tb('money')+`<button class="fab${t==='new'?' on':''}" data-t="new" aria-label="เพิ่มออเดอร์"><span>${svg('new')}</span>เพิ่มออเดอร์</button>`+tb('pack')+tb('set');refreshView()}
+function refreshView(){({list:renderList,money:renderMoney,pack:renderPack,set:renderSet,new:()=>{renderProds();ticket()}})[cur]?.()}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;go(b.dataset.t);scrollTo(0,0);if(!GAS)try{history.replaceState(null,'','#'+b.dataset.t)}catch(x){}};
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 document.addEventListener('click',e=>{if(e.target.closest('[data-refresh]'))run('list',{},'อัปเดตแล้ว')});
 
@@ -362,11 +380,19 @@ function oCard(o,pack){const it=o.items.map(i=>`${esc(i.name)} × ${i.q}`).join(
  `<div class="row"><span class="muted">รับโดย ${esc(o.by)} · ${esc(o.channel)}${o.slipUrl?` · <a href="${esc(o.slipUrl)}" target="_blank" rel="noopener">ดูสลิป</a>`:''}</span><b style="font-family:'Playfair Display',Trirong,serif;font-weight:600">${baht(o.total)}</b></div>
  <div class="acts">${o.paid?'':`<button class="btn" data-pay="${esc(o.no)}">✓ รับเงินแล้ว</button>`}<button class="btn" data-cp="${esc(o.no)}">คัดลอกสรุป</button><button class="btn" data-del="${esc(o.no)}" style="flex:0 0 auto;color:var(--red)">ลบ</button></div>`}</div>`}
 let payF='';
-function renderList(){const q=$('#q').value.trim().toLowerCase();const L=O.filter(o=>(!q||[o.name,o.phone,o.no].join(' ').toLowerCase().includes(q))&&(!payF||(payF==='yes')===o.paid));
- const due=O.filter(o=>!o.paid),got=O.filter(o=>o.paid),sum=a=>a.reduce((x,o)=>x+o.total,0);
- $('#stats').innerHTML=`<button class="stat${payF===''?' on':''}" data-pf=""><small>ออเดอร์ทั้งหมด</small><b>${O.length}</b><small>${baht(sum(O))}</small></button><button class="stat due${payF==='no'?' on':''}" data-pf="no"><small>ยังไม่ได้รับเงิน</small><b>${baht(sum(due))}</b><small>${due.length} ออเดอร์</small></button><button class="stat ok${payF==='yes'?' on':''}" data-pf="yes"><small>รับเงินแล้ว</small><b>${baht(sum(got))}</b><small>${got.length} ออเดอร์</small></button>`;
+const LF=[['','ทั้งหมด'],['wait','รอทำ'],['no','ยังไม่ได้รับเงิน'],['yes','รับเงินแล้ว']];
+function renderList(){const q=$('#q').value.trim().toLowerCase();const ok=o=>!payF||(payF==='wait'?o.status==='รอทำ':(payF==='yes')===o.paid);const L=O.filter(o=>(!q||[o.name,o.phone,o.no].join(' ').toLowerCase().includes(q))&&ok(o));
+ $('#lf').innerHTML=LF.map(([k,l])=>`<button class="chip${payF===k?' on':''}" data-lf="${k}">${l} <span style="opacity:.7">${k===''?O.length:O.filter(o=>k==='wait'?o.status==='รอทำ':(k==='yes')===o.paid).length}</span></button>`).join('');
  $('#olist').innerHTML=L.length?L.map(o=>oCard(o)).join(''):`<div class="empty">ยังไม่มีออเดอร์${q||payF?'ที่ตรงกับตัวกรอง':''}</div>`}
-$('#stats').onclick=e=>{const b=e.target.closest('[data-pf]');if(b){payF=payF===b.dataset.pf?'':b.dataset.pf;renderList()}};
+$('#lf').onclick=e=>{const b=e.target.closest('[data-lf]');if(b){payF=b.dataset.lf;renderList()}};
+function renderMoney(){const sum=a=>a.reduce((x,o)=>x+o.total,0),due=O.filter(o=>!o.paid).sort((a,b)=>(a.date||'').localeCompare(b.date||'')),got=O.filter(o=>o.paid);
+ $('#stats').innerHTML=`<div class="stat"><small>ยอดขายรวม</small><b>${baht(sum(O))}</b><small>${O.length} ออเดอร์</small></div><div class="stat ok"><small>รับเงินแล้ว</small><b>${baht(sum(got))}</b><small>${got.length} ออเดอร์</small></div><div class="stat due"><small>ค้างชำระ</small><b>${baht(sum(due))}</b><small>${due.length} ออเดอร์</small></div>`;
+ $('#dueList').innerHTML=due.length?due.map(o=>`<div class="mrow"><div><b>${esc(o.name)}</b> <span class="muted">${esc(o.no)}</span><br><span class="muted">ส่ง${thDate(o.date)} · รับโดย ${esc(o.by)}${o.phone?` · <span style="white-space:nowrap">☎ ${esc(o.phone)}</span>`:''}</span></div><b class="amt">${baht(o.total)}</b><button class="btn" data-pay="${esc(o.no)}">✓ รับเงินแล้ว</button></div>`).join(''):'<div class="empty">ไม่มียอดค้างชำระ 🎉</div>';
+ const prod={},seller={};O.forEach(o=>{o.items.forEach(i=>{const k=i.name;prod[k]=prod[k]||{q:0,v:0};prod[k].q+=i.q;prod[k].v+=i.q*(+i.p||0)});const b=o.by||'-';seller[b]=seller[b]||{n:0,v:0};seller[b].n++;seller[b].v+=o.total});
+ const fees=O.reduce((a,o)=>a+(+o.fee||0),0),disc=O.reduce((a,o)=>a+(+o.disc||0),0);
+ $('#byProd').innerHTML=Object.entries(prod).sort((a,b)=>b[1].v-a[1].v).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.q}</td><td class="r">${baht(v.v)}</td></tr>`).join('')+(fees?`<tr><td>ค่าส่ง</td><td></td><td class="r">${baht(fees)}</td></tr>`:'')+(disc?`<tr><td>ส่วนลด</td><td></td><td class="r">−${baht(disc)}</td></tr>`:'')||'<tr><td colspan="3" class="muted">ยังไม่มีข้อมูล</td></tr>';
+ $('#bySeller').innerHTML=Object.entries(seller).sort((a,b)=>b[1].v-a[1].v).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${baht(v.v)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">ยังไม่มีข้อมูล</td></tr>'}
+$('#dueList').onclick=e=>{const b=e.target.closest('[data-pay]');if(b)run('update',{no:b.dataset.pay,patch:{paid:true}},'บันทึกรับเงินแล้ว')};
 $('#q').oninput=renderList;
 $('#olist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const no=b.dataset.pay||b.dataset.cp||b.dataset.del;const o=O.find(x=>x.no===no);if(!o)return;
  if(b.dataset.pay)run('update',{no,patch:{paid:true}},'อัปเดตแล้ว');else if(b.dataset.cp)copy(custMsg(o));else if(await ask(`ลบออเดอร์ ${o.no} ของ ${o.name}?`))run('del',{no},'ลบแล้ว')};
