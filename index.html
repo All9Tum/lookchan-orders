@@ -259,7 +259,7 @@ const TABS=[['new','รับออเดอร์'],['list','ออเดอร
 let cur='new';
 function go(t){if(!TABS.some(x=>x[0]===t))t='new';cur=t;$$('.view').forEach(v=>v.hidden=v.id!=='v-'+t);$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k===t?'on':''}" data-t="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>${l}</button>`).join('');refreshView()}
 function refreshView(){({list:renderList,pack:renderPack,set:renderSet,new:()=>{renderProds();ticket()}})[cur]?.()}
-$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)location.hash=b.dataset.t};
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;go(b.dataset.t);scrollTo(0,0);if(!GAS)try{history.replaceState(null,'','#'+b.dataset.t)}catch(x){}};
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 document.addEventListener('click',e=>{if(e.target.closest('[data-refresh]'))run('list',{},'อัปเดตแล้ว')});
 
@@ -328,7 +328,7 @@ $('#sSave').onclick=()=>{const s=JSON.parse(JSON.stringify(S));$$('#setProd inpu
 $('#sCopy').onclick=()=>{const h=['เลขที่','วันส่ง','ลูกค้า','เบอร์','ช่องทาง','วิธีส่ง','ที่อยู่','สินค้า','ค่าส่ง','ส่วนลด','ยอดรวม','จ่ายแล้ว','สถานะ','คอนดิชั่น','การ์ด','รับโดย'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';copy([h,...O.map(o=>[o.no,o.date,o.name,o.phone,o.channel,o.ship,o.addr,o.items.map(i=>i.name+' x'+i.q).join(' / '),o.fee,o.disc,o.total,o.paid?'Y':'N',o.status,o.extras.join('/'),o.card,o.by])].map(r=>r.map(q).join(',')).join('\n'))};
 
 /* ---------- start ---------- */
-$('#mode').hidden=!!API;$('#pDate').value=today();resetForm();go(location.hash.slice(1));showLogin();
+$('#mode').hidden=!!API;$('#pDate').value=today();resetForm();go(GAS?'new':location.hash.slice(1));showLogin();
 (async()=>{try{const j=await call('users');USERS=j.users||[];showLogin();if(me)run('list',{})}catch(e){$('#lgUsers').innerHTML='<span class="muted">เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองรีเฟรชหน้า</span>'}})();
 setInterval(()=>{if(me&&!document.hidden&&!busy&&API)run('list',{})},60000);
 }
