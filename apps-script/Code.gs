@@ -6,17 +6,7 @@
 const SH = { orders: 'Orders', settings: 'Settings', users: 'Users' };
 const COLS = ['no','createdAt','by','channel','ctype','name','phone','ship','date','addr','extras','card','note',
   'itemsText','units','fee','disc','total','paid','slipUrl','status','updatedBy','updatedAt','items'];
-const DEFAULT_SETTINGS = {
-  v: 2,
-  products: [
-    {id:'one_orig',name:'💚 Original',mix:{orig:1},price:149},
-    {id:'one_choc',name:'🤎 Chocolate',mix:{choc:1},price:159},
-    {id:'set_oo',name:'💚💚 Original Set',mix:{orig:2},price:289,set:1},
-    {id:'set_oc',name:'💚🤎 Mixed Set',mix:{orig:1,choc:1},price:299,set:1},
-    {id:'set_cc',name:'🤎🤎 Chocolate Set',mix:{choc:2},price:309,set:1}
-  ],
-  giftBag: 10, freeBagSets: 5, parcel: 50
-};
+const DEFAULT_SETTINGS = { v: 0 }; // front end fills in the current menu until settings are saved
 const DEFAULT_USERS = [['ฟลุ๊ค','1234'],['สนิม','1234'],['ตาตั้ม','1234']];
 const EDITABLE = ['status','paid'];
 
