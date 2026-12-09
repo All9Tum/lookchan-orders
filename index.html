@@ -145,20 +145,45 @@ nav.tabs button.on{color:var(--wine);font-weight:600}
 
 <style>
 .tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:18px}
+.ov{background:#6a4510;color:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;grid-column:1/-1}
+.ovg{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;align-items:baseline;row-gap:4px}
+.ovg b{font:600 14px Sarabun;opacity:.85;text-align:right}
+.ovg .fn{font-size:16px;border-top:1px solid rgba(255,255,255,.2);padding-top:6px}
+.ovg .n{font-family:'Playfair Display',Trirong,serif;font-size:clamp(30px,7vw,42px);line-height:1.1;text-align:right;border-top:1px solid rgba(255,255,255,.2);padding-top:6px}
+.ovg .n.sm{font-size:22px;opacity:.85}.ovg .fn.muted{color:#fff;opacity:.75;font-size:14px}
+.ovx{display:flex;flex-wrap:wrap;gap:6px}.ovx .tag{background:rgba(255,255,255,.14);color:#fff}
+.ovs{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;border-top:1px solid rgba(255,255,255,.2);padding-top:10px}.ovs b{font-family:'Playfair Display',serif;font-size:20px;color:#f3c66a}
 .pcard{border-radius:18px;padding:16px;color:#fff;display:flex;flex-direction:column;gap:6px}
 .pcard h4{margin:0;font:600 15px Sarabun;opacity:.9}
 .pcard .fl{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid rgba(255,255,255,.25);padding-top:6px}
 .pcard .n{font-family:'Playfair Display',Trirong,serif;font-size:clamp(34px,7vw,46px);line-height:1}
 .pcard small{opacity:.85}
-.lane h3{font-size:18px;margin:18px 0 10px;display:flex;gap:8px;align-items:center}
+.lane h3{font-size:17px;margin:6px 0 10px;display:flex;gap:8px;align-items:center}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{flex:1;min-height:40px;border:0;background:var(--card);cursor:pointer;font-size:14px}
 .seg button.on{background:var(--brown);color:var(--bg);font-weight:600}
 </style>
+<style>
+.sec{font-size:20px;margin:6px 0 10px}
+.days{display:flex;flex-direction:column;gap:10px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.day>summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.day>summary::-webkit-details-marker{display:none}
+.day[open]>summary{border-bottom:1px solid var(--line);background:var(--soft)}
+.day .dt{font-family:Trirong,serif;font-weight:600;font-size:18px;color:var(--brown)}
+.day .cnt{font-family:'Playfair Display',Trirong,serif;font-size:24px;color:var(--wine);white-space:nowrap;text-align:right}
+.day .cnt small{font:13px Sarabun;color:var(--mute)}
+.day .mix{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.day .body{padding:12px}
+.pbar{grid-column:1/-1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--green)}
+</style>
 <section id="v-pack" class="wrap view" hidden>
-  <div class="bar"><h2>หลังบ้าน · ผลิต &amp; แพ็ค</h2><input type="date" id="pDate"><select id="pStat"><option value="">ทุกสถานะ</option><option>รอทำ</option><option>แพ็คแล้ว</option><option>ส่งแล้ว</option></select><button class="btn" data-refresh>รีเฟรช</button></div>
+  <div class="bar"><h2>หลังบ้าน · ผลิต &amp; แพ็ค</h2><button class="btn" data-refresh>รีเฟรช</button></div>
+  <h3 class="sec">ภาพรวมของที่ต้องทำ</h3>
+  <p class="muted" style="margin:-6px 0 10px">นับจากทุกออเดอร์ที่ยังเป็นสถานะ "รอทำ" ทุกวันส่ง</p>
   <div class="tally" id="tally"></div>
-  <div id="lanes"></div>
+  <div class="bar" style="margin-top:8px"><h3 class="sec" style="flex:1;margin:0">ส่งรายวัน</h3><select id="pStat" style="flex:0 1 200px"><option value="open">ยังไม่ส่ง</option><option value="all">ทั้งหมด (รวมส่งแล้ว)</option></select></div>
+  <div class="days" id="lanes"></div>
 </section>
 
 <style>
@@ -323,14 +348,21 @@ $('#olist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;co
  if(b.dataset.pay)run('update',{no,patch:{paid:true}},'อัปเดตแล้ว');else if(b.dataset.cp)copy(custMsg(o));else if(await ask(`ลบออเดอร์ ${o.no} ของ ${o.name}?`))run('del',{no},'ลบแล้ว')};
 
 /* ---------- back office ---------- */
-function renderPack(){const d=$('#pDate').value,st=$('#pStat').value;const day=O.filter(o=>o.date===d);const todo=day.filter(o=>o.status==='รอทำ');
- const need={jar:{},bag:{}},sets={},bags={paid:0,free:0};todo.forEach(o=>o.items.forEach(i=>{const pk=i.pack==='bag'?'bag':'jar';Object.entries(i.mix||{}).forEach(([f,n])=>need[pk][f]=(need[pk][f]||0)+n*i.q);if(i.set||/set_/.test(i.id))sets[i.name]=(sets[i.name]||0)+i.q;if(i.id==='giftbag')bags.paid+=i.q;if(i.id==='giftbag_free')bags.free+=i.q}));
- const nb=bags.paid+bags.free,ns=Object.values(sets).reduce((a,n)=>a+n,0);
- $('#tally').innerHTML=Object.entries(PACKS).map(([pk,lbl])=>`<div class="pcard" style="background:${pk==='jar'?'#6a4510':'#9a6a2e'}"><h4>ต้องทำ · ${lbl}</h4>${FLAV.map(f=>`<div class="fl"><span>${f.emo} ${esc(f.name)}</span><span class="n">${need[pk][f.id]||0}</span></div>`).join('')}<small>รวม${lbl}ที่อยู่ใน Gift Set แล้ว</small></div>`).join('')
- +`<div class="pcard" style="background:#4a2a14"><h4>จัดเซ็ต &amp; ถุงหิ้วของขวัญ</h4>${ns?Object.entries(sets).map(([k,n])=>`<div class="fl"><span>${esc(k)}</span><span class="n" style="font-size:26px">${n}</span></div>`).join(''):'<div class="fl"><span>Gift Set</span><span class="n" style="font-size:26px">0</span></div>'}<div class="fl"><span>🎁 ถุงหิ้วของขวัญ</span><span class="n" style="font-size:26px">${nb}</span></div><small>${nb?`ฟรี ${bags.free} · คิดเงิน ${bags.paid}`:'ที่เหลือใส่ถุงใส'}</small></div>`
- +`<div class="pcard" style="background:var(--wine)"><h4>ออเดอร์ส่ง${thDate(d)}</h4><span class="n">${day.length}</span><small>รอทำ ${todo.length} · แพ็คแล้ว ${day.filter(o=>o.status==='แพ็คแล้ว').length} · ส่งแล้ว ${day.filter(o=>o.status==='ส่งแล้ว').length}</small></div>`;
- const L=day.filter(o=>!st||o.status===st);$('#lanes').innerHTML=L.length?OPT.ship.map(s=>{const g=L.filter(o=>o.ship===s);return g.length?`<div class="lane"><h3>${esc(s)} <span class="tag">${g.length}</span></h3><div class="olist">${g.map(o=>oCard(o,1)).join('')}</div></div>`:''}).join(''):`<div class="empty">ไม่มีออเดอร์ส่ง${thDate(d)}${st?' ที่สถานะ '+esc(st):''}</div>`}
-['pDate','pStat'].forEach(i=>$('#'+i).oninput=renderPack);
+function countOf(list){const need={jar:{},bag:{}},sets={},bags={paid:0,free:0};list.forEach(o=>o.items.forEach(i=>{const pk=i.pack==='bag'?'bag':'jar';Object.entries(i.mix||{}).forEach(([f,n])=>need[pk][f]=(need[pk][f]||0)+n*i.q);if(i.set||/set_/.test(i.id))sets[i.name]=(sets[i.name]||0)+i.q;if(i.id==='giftbag')bags.paid+=i.q;if(i.id==='giftbag_free')bags.free+=i.q}));return{need,sets,bags,nb:bags.paid+bags.free,ns:Object.values(sets).reduce((a,n)=>a+n,0)}}
+function renderPack(){const mode=$('#pStat').value,t=today(),todo=O.filter(o=>o.status==='รอทำ'),c=countOf(todo);
+ const tot=pk=>FLAV.reduce((a,f)=>a+(c.need[pk][f.id]||0),0);
+ $('#tally').innerHTML=`<div class="ov"><div class="ovg"><span></span>${Object.values(PACKS).map(l=>`<b>${l}</b>`).join('')}
+ ${FLAV.map(f=>`<span class="fn">${f.emo} ${esc(f.name)}</span>${Object.keys(PACKS).map(pk=>`<span class="n">${c.need[pk][f.id]||0}</span>`).join('')}`).join('')}
+ <span class="fn muted">รวม</span>${Object.keys(PACKS).map(pk=>`<span class="n sm">${tot(pk)}</span>`).join('')}</div>
+ <div class="ovx">${c.ns?Object.entries(c.sets).map(([k,n])=>`<span class="tag">${esc(k)} × ${n}</span>`).join(''):'<span class="tag">ไม่มี Gift Set</span>'}<span class="tag">🎁 ถุงหิ้วของขวัญ ${c.nb}${c.nb?` (ฟรี ${c.bags.free})`:''}</span></div>
+ <div class="ovs"><span><b>${todo.length}</b> รอทำ</span><span><b>${O.filter(o=>o.status==='แพ็คแล้ว').length}</b> แพ็คแล้วรอส่ง</span><span><b>${O.filter(o=>o.status==='ส่งแล้ว').length}</b> ส่งแล้ว</span></div></div>`;
+ const wasOpen=new Set($$('#lanes details[open]').map(x=>x.dataset.d)),first=!$('#lanes details');const list=O.filter(o=>mode==='all'||o.status!=='ส่งแล้ว');const dates=[...new Set(list.map(o=>o.date||''))].sort();
+ $('#lanes').innerHTML=dates.length?dates.map(d=>{const g=list.filter(o=>(o.date||'')===d),k=countOf(g),done=g.filter(o=>o.status!=='รอทำ').length;
+  const chip=(pk,lbl)=>FLAV.filter(f=>k.need[pk][f.id]).map(f=>`<span class="tag">${lbl} ${f.emo} ${k.need[pk][f.id]}</span>`).join('');
+  const when=d===t?'<span class="tag red">วันนี้</span>':d&&d<t?'<span class="tag red">เลยกำหนด</span>':'';
+  return `<details class="day" data-d="${esc(d)}"${(first?d===t:wasOpen.has(d))?' open':''}><summary><span class="dt">${d?thDate(d):'ไม่ระบุวัน'} ${when}</span><span class="cnt">${g.length} <small>ออเดอร์</small></span><span class="mix">${chip('jar','กระปุก')}${chip('bag','ถุง')}${k.nb?`<span class="tag">🎁 ${k.nb}</span>`:''}<span class="tag ${done===g.length?'ok':''}">แพ็ค/ส่งแล้ว ${done}/${g.length}</span></span><span class="pbar"><i style="width:${g.length?Math.round(done/g.length*100):0}%"></i></span></summary>
+  <div class="body">${OPT.ship.map(s=>{const h=g.filter(o=>o.ship===s);return h.length?`<div class="lane"><h3>${esc(s)} <span class="tag">${h.length}</span></h3><div class="olist">${h.map(o=>oCard(o,1)).join('')}</div></div>`:''}).join('')}</div></details>`}).join(''):`<div class="empty">${mode==='all'?'ยังไม่มีออเดอร์':'ไม่มีออเดอร์ค้างส่ง 🎉'}</div>`}
+$('#pStat').oninput=renderPack;
 $('#lanes').onclick=e=>{const b=e.target.closest('[data-st]');if(b)run('update',{no:b.dataset.no,patch:{status:b.dataset.st}})};
 
 /* ---------- settings ---------- */
@@ -345,7 +377,7 @@ $('#sSave').onclick=()=>{const s=JSON.parse(JSON.stringify(S));$$('#setProd inpu
 $('#sCopy').onclick=()=>{const h=['เลขที่','วันส่ง','ลูกค้า','เบอร์','ช่องทาง','วิธีส่ง','ที่อยู่','สินค้า','ค่าส่ง','ส่วนลด','ยอดรวม','จ่ายแล้ว','สถานะ','คอนดิชั่น','การ์ด','รับโดย'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';copy([h,...O.map(o=>[o.no,o.date,o.name,o.phone,o.channel,o.ship,o.addr,o.items.map(i=>i.name+' x'+i.q).join(' / '),o.fee,o.disc,o.total,o.paid?'Y':'N',o.status,o.extras.join('/'),o.card,o.by])].map(r=>r.map(q).join(',')).join('\n'))};
 
 /* ---------- start ---------- */
-$('#mode').hidden=!!API;$('#pDate').value=today();resetForm();go(GAS?'new':location.hash.slice(1));showLogin();
+$('#mode').hidden=!!API;resetForm();go(GAS?'new':location.hash.slice(1));showLogin();
 (async()=>{try{const j=await call('users');USERS=j.users||[];showLogin();if(me)run('list',{})}catch(e){$('#lgUsers').innerHTML='<span class="muted">เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองรีเฟรชหน้า</span>'}})();
 setInterval(()=>{if(me&&!document.hidden&&!busy&&API)run('list',{})},60000);
 }
