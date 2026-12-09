@@ -17,7 +17,7 @@
    PICTURE: live order ticket like a hang tag; back office shows today's jar tally per flavour, gift sets and gift bags
    COLOUR+TYPE: ivory, logo brown #6a4510, logo gold #e3a437, wine cloth #8e1c24; Playfair/Trirong titles, Sarabun body
    LAYOUT: brand bar with logo, ribbon stripe, one column on phone, two on computer */
-:root{color-scheme:light dark;--bg:light-dark(#fffaf2,#1c130c);--card:light-dark(#ffffff,#2a1d13);--ink:light-dark(#3a2410,#f6ead6);--mute:light-dark(#8a6a48,#c4a682);--line:light-dark(#efdfc4,#4a3624);--brown:light-dark(#6a4510,#e3b56a);--gold:#e3a437;--wine:#8e1c24;--accent:light-dark(#8e1c24,#f3c66a);--red:light-dark(#c8202a,#ff9fb2);--green:light-dark(#2f6b3e,#7fd39a);--soft:light-dark(#fbf0dc,#3a2a1c)}
+:root{color-scheme:light dark;--bg:light-dark(#fffaf2,#1c130c);--card:light-dark(#ffffff,#2a1d13);--ink:light-dark(#3a2410,#f6ead6);--mute:light-dark(#8a6a48,#c4a682);--line:light-dark(#efdfc4,#4a3624);--brown:light-dark(#6a4510,#e3b56a);--gold:#e3a437;--wine:#8e1c24;--accent:light-dark(#8e1c24,#f3c66a);--red:light-dark(#d0386a,#ff9fb2);--green:light-dark(#2f6b3e,#7fd39a);--soft:light-dark(#fbf0dc,#3a2a1c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -174,6 +174,12 @@ nav.tabs .fab:active span{transform:scale(.94)}
 .ovside{display:flex;flex-direction:column;justify-content:space-between;gap:14px}
 .ovx{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}.ovx .tag{background:rgba(255,255,255,.14);color:#fff;font-size:14px;padding:4px 12px}
 .ovs{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;border-top:1px solid rgba(255,255,255,.18);padding-top:10px}.ovs b{font-family:Poppins,Sarabun,sans-serif;font-weight:600;font-size:22px;color:#f3c66a;margin-right:4px}
+.seg{margin-top:auto;display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;min-height:40px;border:0;background:var(--card);cursor:pointer;font-size:14px;color:var(--ink)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--brown);color:var(--bg);font-weight:600}
+.seg button.on.wait{background:light-dark(#d0386a,#f6c3cd);color:light-dark(#fff,#4a0b18)}
+.ovs .pk b{color:#ffb3c2}
 @media(min-width:800px){.ov{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:0 28px}.ovside{border-left:1px solid rgba(255,255,255,.18);padding-left:24px}}
 </style>
 <style>
@@ -368,10 +374,10 @@ function resetForm(){F=blank();slip=null;$('#f').reset();$('#slipPrev').hidden=t
 function oCard(o,pack){const it=o.items.map(i=>`${esc(i.name)} × ${i.q}`).join('<br>');const sp=[o.extras.length?esc(o.extras.join(', ')):'',o.card?`การ์ด: “${esc(o.card)}”`:'',o.note?esc(o.note):''].filter(Boolean).join('<br>');
  return `<div class="o"><div class="top"><b>${esc(o.name)}</b><span class="muted">${esc(o.no)}</span></div>
  <div>${it}</div>
- <div class="chips" style="gap:6px"><span class="tag">${esc(o.ship)}</span><span class="tag">${thDate(o.date)}</span><span class="tag ${o.paid?'ok':'red'}">${o.paid?'รับเงินแล้ว':'ยังไม่ได้รับเงิน'}</span>${pack?'':`<span class="tag">${esc(o.status)}</span>`}</div>
+ <div class="chips" style="gap:6px"><span class="tag">${esc(o.ship)}</span><span class="tag">${thDate(o.date)}</span><span class="tag ${o.paid?'ok':'red'}">${o.paid?'รับเงินแล้ว':'ยังไม่ได้รับเงิน'}</span>${pack?'':`<span class="tag${o.status==='รอทำ'?' red':''}">${esc(o.status)}</span>`}</div>
  ${sp?`<div class="warn">${sp}</div>`:''}
  ${o.addr||o.phone?`<div class="muted">${esc(o.addr)}${o.phone?` <span style="white-space:nowrap">☎ ${esc(o.phone)}</span>`:''}</div>`:''}
- ${pack?`<div class="seg">${ST.map(s=>`<button data-st="${s}" data-no="${esc(o.no)}" class="${o.status===s?'on':''}">${s}</button>`).join('')}</div>`:
+ ${pack?`<div class="seg">${ST.map(s=>`<button data-st="${s}" data-no="${esc(o.no)}" class="${o.status===s?(s==='รอทำ'?'on wait':'on'):''}">${s}</button>`).join('')}</div>`:
  `<div class="row"><span class="muted">รับโดย ${esc(o.by)} · ${esc(o.channel)}${o.slipUrl?` · <a href="${esc(o.slipUrl)}" target="_blank" rel="noopener">ดูสลิป</a>`:''}</span><b style="font-family:Poppins,Sarabun,sans-serif;font-weight:600;font-weight:600">${baht(o.total)}</b></div>
  <div class="acts">${o.paid?'':`<button class="btn" data-pay="${esc(o.no)}">✓ รับเงินแล้ว</button>`}<button class="btn" data-cp="${esc(o.no)}">คัดลอกสรุป</button><button class="btn" data-del="${esc(o.no)}" style="flex:0 0 auto;color:var(--red)">ลบ</button></div>`}</div>`}
 let payF='';
@@ -400,7 +406,7 @@ function renderPack(){const mode=$('#pStat').value,t=today(),todo=O.filter(o=>o.
  $('#tally').innerHTML=`<div class="ov"><table class="ovt"><thead><tr><th>รส</th>${Object.values(PACKS).map(l=>`<th>${l}</th>`).join('')}<th>รวม</th></tr></thead>
  <tbody>${FLAV.map(f=>row(`${f.emo} ${esc(f.name)}`,pk=>c.need[pk][f.id]||0)).join('')}</tbody><tfoot>${row('รวม',pk=>tot(pk))}</tfoot></table>
  <div class="ovside"><div class="ovx">${c.ns?Object.entries(c.sets).map(([k,n])=>`<span class="tag">${esc(k)} × ${n}</span>`).join(''):'<span class="tag">ไม่มี Gift Set</span>'}<span class="tag">🎁 ถุงหิ้วของขวัญ ${c.nb}${c.nb?` (ฟรี ${c.bags.free})`:''}</span></div>
- <div class="ovs"><span><b>${todo.length}</b>รอทำ</span><span><b>${O.filter(o=>o.status==='แพ็คแล้ว').length}</b>แพ็คแล้วรอส่ง</span><span><b>${O.filter(o=>o.status==='ส่งแล้ว').length}</b>ส่งแล้ว</span></div></div></div>`;
+ <div class="ovs"><span class="pk"><b>${todo.length}</b>รอทำ</span><span><b>${O.filter(o=>o.status==='แพ็คแล้ว').length}</b>แพ็คแล้วรอส่ง</span><span><b>${O.filter(o=>o.status==='ส่งแล้ว').length}</b>ส่งแล้ว</span></div></div></div>`;
  const wasOpen=new Set($$('#lanes details[open]').map(x=>x.dataset.d)),first=!$('#lanes details');const list=O.filter(o=>mode==='all'||o.status!=='ส่งแล้ว');const dates=[...new Set(list.map(o=>o.date||''))].sort();
  $('#lanes').innerHTML=dates.length?dates.map(d=>{const g=list.filter(o=>(o.date||'')===d),k=countOf(g),done=g.filter(o=>o.status!=='รอทำ').length;
   const chip=(pk,lbl)=>FLAV.filter(f=>k.need[pk][f.id]).map(f=>`<span class="tag">${lbl} ${f.emo} ${k.need[pk][f.id]}</span>`).join('');
