@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LOOK CHAN · รับออเดอร์</title>
-<meta name="claude:search" content="แอปรับออเดอร์และแพ็คของสำหรับร้านขนมอาลัว LOOK CHAN Dessert ขายแบบกระปุก ถุง และแพคคู่ ธีมคริสต์มาสสีแดงไวน์ ทอง และน้ำตาล แอดมินกรอกออเดอร์จากแชทบนมือถือ หลังบ้านเห็นยอดผลิตรายวันและคิวแพ็ค คล้ายระบบ POS ขนาดเล็ก">
+<meta name="claude:search" content="แอปรับออเดอร์และแพ็คของสำหรับร้านขนมอาลัว LOOK CHAN Dessert ขายแบบกระปุกเดี่ยว Christmas Gift Set และถุงของขวัญ ธีมคริสต์มาสสีแดงไวน์ ทอง และน้ำตาล แอดมินกรอกออเดอร์จากแชทบนมือถือ หลังบ้านเห็นยอดผลิตรายวันและคิวแพ็ค คล้ายระบบ POS ขนาดเล็ก">
 <meta name="theme-color" content="#8e1c24">
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
@@ -14,7 +14,7 @@
 <style>
 /* VOICE: warm gift-shop tool for LOOK CHAN Dessert, quick to tap, festive but calm
    IDEA: the Christmas jar — wine polka-dot cloth lid, gold twine, cream label
-   PICTURE: live order ticket like a hang tag; back office shows today's production tally per pack and flavour
+   PICTURE: live order ticket like a hang tag; back office shows today's jar tally per flavour, gift sets and gift bags
    COLOUR+TYPE: ivory, logo brown #6a4510, logo gold #e3a437, wine cloth #8e1c24; Playfair/Trirong titles, Sarabun body
    LAYOUT: brand bar with logo, ribbon stripe, one column on phone, two on computer */
 :root{color-scheme:light dark;--bg:light-dark(#fffaf2,#1c130c);--card:light-dark(#ffffff,#2a1d13);--ink:light-dark(#3a2410,#f6ead6);--mute:light-dark(#8a6a48,#c4a682);--line:light-dark(#efdfc4,#4a3624);--brown:light-dark(#6a4510,#e3b56a);--gold:#e3a437;--wine:#8e1c24;--red:light-dark(#c8202a,#ff6b6b);--green:light-dark(#2f6b3e,#7fd39a);--soft:light-dark(#fbf0dc,#3a2a1c)}
@@ -172,9 +172,10 @@ nav.tabs button.on{color:var(--wine);font-weight:600}
   <div class="card" style="max-width:720px">
     <h2 style="font-size:24px">ตั้งค่าร้าน</h2>
     <p class="sample">ราคาที่ใส่ไว้ตอนแรกเป็นตัวอย่าง แก้ให้ตรงของจริงได้เลย</p>
-    <span class="lbl">สินค้าและราคา (ราคาองค์กรเว้นว่าง = ใช้ราคาปกติ)</span>
-    <div class="scroll" style="overflow-x:auto"><table class="ptab"><thead><tr><th>สินค้า</th><th>ราคา</th><th>ราคาองค์กร</th><th>ชิ้น/หน่วย</th></tr></thead><tbody id="setProd"></tbody></table></div>
-    <div class="two"><div><span class="lbl">ได้ราคาองค์กรเมื่อสั่งตั้งแต่ (หน่วย)</span><input id="sCorpMin" inputmode="numeric"></div><div><span class="lbl">ค่าส่งพัสดุแบบเหมา (บาท)</span><input id="sParcel" inputmode="numeric"></div></div>
+    <span class="lbl">สินค้าและราคา</span>
+    <div class="scroll" style="overflow-x:auto"><table class="ptab"><thead><tr><th>สินค้า</th><th>ราคา</th></tr></thead><tbody id="setProd"></tbody></table></div>
+    <div class="two"><div><span class="lbl">ถุงของขวัญ (บาท/ใบ)</span><input id="sGiftBag" inputmode="numeric"></div><div><span class="lbl">Gift Set ครบกี่เซ็ต แถมถุงฟรี</span><input id="sFreeSets" inputmode="numeric"></div></div>
+    <span class="lbl">ค่าส่งพัสดุแบบเหมา (บาท)</span><input id="sParcel" inputmode="numeric">
     <span class="lbl">ทีม (ชื่อ:PIN 4 หลัก คั่นด้วยจุลภาค)</span><input id="sUsers">
     <button class="btn pri" id="sSave" style="margin-top:16px;width:100%">บันทึกการตั้งค่า</button>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
@@ -199,18 +200,16 @@ const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
 const API=GAS?'gas':(window.LOOKCHAN_API||'').trim();
 
 /* ---------- defaults (mirrored in Code.gs) ---------- */
-const PACKS={jar:'กระปุก',bag:'ถุง'};
-const FLAV=[{id:'smoke',name:'อบควันเทียน',color:'#9a6a2e'},{id:'choc',name:'ช็อกโกแลต',color:'#4a2a14'}];
-const DEF={products:[
- {id:'jar_smoke',name:'กระปุก อบควันเทียน',pack:'jar',mix:{smoke:1},price:159,corp:'',per:''},
- {id:'jar_choc',name:'กระปุก ช็อกโกแลต',pack:'jar',mix:{choc:1},price:169,corp:'',per:''},
- {id:'bag_smoke',name:'ถุง อบควันเทียน',pack:'bag',mix:{smoke:1},price:89,corp:'',per:''},
- {id:'bag_choc',name:'ถุง ช็อกโกแลต',pack:'bag',mix:{choc:1},price:99,corp:'',per:''},
- {id:'duo_jar',name:'แพคคู่กระปุก (2 รส)',pack:'jar',mix:{smoke:1,choc:1},price:299,corp:'',per:'',special:1},
- {id:'duo_bag',name:'แพคคู่ถุง (2 รส)',pack:'bag',mix:{smoke:1,choc:1},price:169,corp:'',per:'',special:1}],
- corpMin:20,parcel:50,sheetUrl:''};
+const FLAV=[{id:'orig',name:'Original',emo:'💚',color:'#8fa63c'},{id:'choc',name:'Chocolate',emo:'🤎',color:'#5a3418'}];
+const DEF={v:2,products:[
+ {id:'one_orig',name:'💚 Original',mix:{orig:1},price:149},
+ {id:'one_choc',name:'🤎 Chocolate',mix:{choc:1},price:159},
+ {id:'set_oo',name:'💚💚 Original Set',mix:{orig:2},price:289,set:1},
+ {id:'set_oc',name:'💚🤎 Mixed Set',mix:{orig:1,choc:1},price:299,set:1},
+ {id:'set_cc',name:'🤎🤎 Chocolate Set',mix:{choc:2},price:309,set:1}],
+ giftBag:10,freeBagSets:5,parcel:50,sheetUrl:''};
 const DEF_USERS=[{n:'ฟลุ๊ค',p:'1234'},{n:'สนิม',p:'1234'},{n:'ตาตั้ม',p:'1234'}];
-const OPT={channel:['LINE','Facebook','Instagram','คนรู้จัก'],ctype:['ลูกค้าทั่วไป','องค์กร'],ship:['พัสดุ','Grab/Lalamove','นัดรับ','ส่งถึงออฟฟิศ'],extras:['เขียนการ์ด','ห่อของขวัญ','ใส่ถุงหิ้ว','แยกใบเสร็จ'],paid:['ยังไม่จ่าย','จ่ายแล้ว']};
+const OPT={channel:['LINE','Facebook','Instagram','คนรู้จัก'],ctype:['ลูกค้าทั่วไป','องค์กร'],ship:['พัสดุ','Grab/Lalamove','นัดรับ','ส่งถึงออฟฟิศ'],extras:['เขียนการ์ด','แยกใบเสร็จ'],paid:['ยังไม่จ่าย','จ่ายแล้ว']};
 const ST=['รอทำ','แพ็คแล้ว','ส่งแล้ว'];
 
 let S=JSON.parse(JSON.stringify(DEF)),O=[],USERS=[],me=ls.get('lc.me',null),F,slip=null,busy=false;
@@ -238,7 +237,7 @@ async function run(action,data,okMsg){if(busy)return null;busy=true;$$('.pri').f
   if(j.settings)S=normSet(j.settings);if(j.orders)O=j.orders.map(normOrder);if(j.users)USERS=j.users;if(okMsg)toast(okMsg);refreshView();return j}
  catch(e){toast('ออฟไลน์หรือเซิร์ฟเวอร์ไม่ตอบ ลองใหม่อีกครั้ง');return null}
  finally{busy=false;$$('.pri').forEach(b=>b.disabled=false)}}
-function normSet(s){const o=Object.assign(JSON.parse(JSON.stringify(DEF)),s||{});if(!Array.isArray(o.products)||!o.products.length)o.products=DEF.products;return o}
+function normSet(s){const d=JSON.parse(JSON.stringify(DEF));if(!s||(+s.v||0)<2)return Object.assign(d,{sheetUrl:s?.sheetUrl||''});const o=Object.assign(d,s);if(!Array.isArray(o.products)||!o.products.length)o.products=DEF.products;return o}
 function normOrder(o){o.items=Array.isArray(o.items)?o.items:(()=>{try{return JSON.parse(o.items||'[]')}catch(e){return[]}})();o.extras=Array.isArray(o.extras)?o.extras:String(o.extras||'').split(',').map(x=>x.trim()).filter(Boolean);o.paid=o.paid===true||o.paid==='TRUE'||o.paid==='Y';o.date=String(o.date||'').slice(0,10);['fee','disc','total','units'].forEach(k=>o[k]=+o[k]||0);return o}
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
@@ -264,31 +263,40 @@ addEventListener('hashchange',()=>go(location.hash.slice(1)));
 document.addEventListener('click',e=>{if(e.target.closest('[data-refresh]'))run('list',{},'อัปเดตแล้ว')});
 
 /* ---------- new order ---------- */
-const blank=()=>({channel:'LINE',ctype:'ลูกค้าทั่วไป',ship:'พัสดุ',extras:[],paid:'ยังไม่จ่าย',qty:{}});
-const prodDot=p=>{const c=Object.keys(p.mix).map(k=>FLAV.find(f=>f.id===k)?.color||'#999');return c.length>1?`background:linear-gradient(90deg,${c[0]} 50%,${c[1]} 50%)`:`background:${c[0]}`};
-function calc(){const units=S.products.reduce((a,p)=>a+(+F.qty[p.id]||0),0);const corp=F.ctype==='องค์กร'&&units>=S.corpMin;
- const lines=S.products.filter(p=>+F.qty[p.id]>0).map(p=>{const q=+F.qty[p.id],pr=corp&&+p.corp?+p.corp:+p.price;return{p,q,pr,sum:q*pr}});
- const sub=lines.reduce((a,l)=>a+l.sum,0),fee=F.ship==='นัดรับ'?0:(+$('#fee').value||0),disc=+$('#disc').value||0;
- return{units,corp,lines,sub,fee,disc,total:Math.max(0,sub+fee-disc)}}
+const blank=()=>({channel:'LINE',ctype:'ลูกค้าทั่วไป',ship:'พัสดุ',extras:[],paid:'ยังไม่จ่าย',qty:{},bags:0});
+const prodDot=p=>{const c=[];Object.entries(p.mix).forEach(([k,n])=>{for(let i=0;i<n;i++)c.push(FLAV.find(f=>f.id===k)?.color||'#999')});return c.length>1?`background:linear-gradient(90deg,${c[0]} 50%,${c[1]} 50%)`:`background:${c[0]}`};
+const jarsOf=p=>Object.values(p.mix||{}).reduce((a,n)=>a+n,0);
+function calc(){const lines=S.products.filter(p=>+F.qty[p.id]>0).map(p=>{const q=+F.qty[p.id];return{p,q,pr:+p.price,sum:q*p.price}});
+ const jars=lines.reduce((a,l)=>a+l.q*jarsOf(l.p),0),sets=lines.filter(l=>l.p.set).reduce((a,l)=>a+l.q,0);
+ const bags=+F.bags||0,promo=sets>=S.freeBagSets,free=promo?Math.min(bags,sets):0,paidBags=bags-free,bagFee=paidBags*S.giftBag;
+ const sub=lines.reduce((a,l)=>a+l.sum,0)+bagFee,fee=F.ship==='นัดรับ'?0:(+$('#fee').value||0),disc=+$('#disc').value||0;
+ return{units:jars,jars,sets,bags,promo,free,paidBags,bagFee,lines,sub,fee,disc,total:Math.max(0,sub+fee-disc)}}
 function chips(){$$('[data-chips]').forEach(el=>{const k=el.dataset.chips;el.innerHTML=OPT[k].map(o=>`<button type="button" class="chip${(k==='extras'?F.extras.includes(o):F[k]===o)?' on':''}" data-v="${esc(o)}">${esc(o)}</button>`).join('')})}
 $('#f').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.parentElement.dataset.chips,v=b.dataset.v;if(k==='extras')F.extras=F.extras.includes(v)?F.extras.filter(x=>x!==v):[...F.extras,v];else{F[k]=v;if(k==='ship')shipChanged()}chips();uiBits();ticket()});
 function shipChanged(){const f=$('#fee');if(F.ship==='พัสดุ'){f.value=S.parcel;f.readOnly=true}else{f.readOnly=false;if(F.ship==='นัดรับ')f.value=0;else if(+f.value===+S.parcel)f.value=''}}
 function uiBits(){$('#cardBox').hidden=!F.extras.includes('เขียนการ์ด');$('#feeBox').style.visibility=F.ship==='นัดรับ'?'hidden':'visible';$('#addrLbl').textContent=F.ship==='นัดรับ'?'จุดนัดรับ':F.ship==='ส่งถึงออฟฟิศ'?'ชื่อบริษัท / ที่อยู่ออฟฟิศ / ผู้รับ':'ที่อยู่จัดส่ง';$('#fee').placeholder=F.ship==='Grab/Lalamove'?'กรอกตามที่เรียกจริง':''}
-function renderProds(){const grp=[['jar','กระปุก',p=>p.pack==='jar'&&!p.special],['bag','ถุง',p=>p.pack==='bag'&&!p.special],['sp','Special · แพคคู่ 2 รส',p=>p.special]];
- $('#prods').innerHTML=grp.map(([k,t,fn])=>{const ps=S.products.filter(fn);return ps.length?`<div class="grp">${t}${k==='sp'?' <span class="tag sp">Special</span>':''}</div>`+ps.map(p=>`<div class="prod${+F.qty[p.id]?' has':''}"><span class="dot" style="${prodDot(p)}"></span><span class="nm">${esc(k==='sp'?p.name:p.name.replace(/^(กระปุก|ถุง)\s*/,''))}<small>${baht(p.price)}${p.per?` · ${esc(p.per)} ชิ้น`:''}</small></span><span class="step"><button type="button" data-d="-1" data-p="${p.id}" aria-label="ลด">−</button><input inputmode="numeric" data-q="${p.id}" value="${F.qty[p.id]||0}" aria-label="จำนวน"><button type="button" data-d="1" data-p="${p.id}" aria-label="เพิ่ม">+</button></span></div>`).join(''):''}).join('')}
-$('#prods').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const id=b.dataset.p;F.qty[id]=Math.max(0,(+F.qty[id]||0)+ +b.dataset.d);$(`[data-q="${id}"]`).value=F.qty[id];b.closest('.prod').classList.toggle('has',F.qty[id]>0);ticket()};
-$('#prods').oninput=e=>{const id=e.target.dataset.q;if(id){F.qty[id]=Math.max(0,parseInt(e.target.value)||0);e.target.closest('.prod').classList.toggle('has',F.qty[id]>0);ticket()}};
+function renderProds(){const row=(id,name,sub,dot)=>`<div class="prod${+F.qty[id]||(id==='giftbag'&&F.bags)?' has':''}"><span class="dot" style="${dot}"></span><span class="nm">${esc(name)}<small>${sub}</small></span><span class="step"><button type="button" data-d="-1" data-p="${id}" aria-label="ลด">−</button><input inputmode="numeric" data-q="${id}" value="${id==='giftbag'?F.bags:(F.qty[id]||0)}" aria-label="จำนวน"><button type="button" data-d="1" data-p="${id}" aria-label="เพิ่ม">+</button></span></div>`;
+ const grp=[['กระปุกเดี่ยว','',p=>!p.set],['Christmas Gift Set','เซ็ตละ 2 กระปุก',p=>p.set]];
+ $('#prods').innerHTML=grp.map(([t,sub,fn])=>{const ps=S.products.filter(fn);return ps.length?`<div class="grp">${t}${sub?` <span class="tag sp">${sub}</span>`:''}</div>`+ps.map(p=>row(p.id,p.name.replace(/^[^\p{L}]+/u,''),baht(p.price),prodDot(p))).join(''):''}).join('')
+ +`<div class="grp">บรรจุภัณฑ์</div><p class="muted" style="margin:0 0 8px">ถุงบรรจุธรรมดาฟรีทุกออเดอร์ · Gift Set ครบ ${S.freeBagSets} เซ็ต (คละรสได้) แถมถุงของขวัญทุกเซ็ต</p>`
+ +row('giftbag','ถุงของขวัญ',`${baht(S.giftBag)} / ใบ`,'background:radial-gradient(circle,#e3a437 1.5px,transparent 2px) 0 0/8px 8px,#8e1c24')+'<div id="bagHint" class="muted" style="margin:-2px 0 6px"></div>'}
+function setQty(id,v){v=Math.max(0,v|0);if(id==='giftbag')F.bags=v;else{F.qty[id]=v;const c=calc();if(c.promo&&F.bags<c.sets)F.bags=c.sets}
+ $$('[data-q]').forEach(x=>{const k=x.dataset.q,val=k==='giftbag'?F.bags:(F.qty[k]||0);if(document.activeElement!==x)x.value=val;x.closest('.prod').classList.toggle('has',val>0)});ticket()}
+$('#prods').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const id=b.dataset.p;setQty(id,(id==='giftbag'?F.bags:(+F.qty[id]||0))+ +b.dataset.d)};
+$('#prods').oninput=e=>{const id=e.target.dataset.q;if(id)setQty(id,parseInt(e.target.value)||0)};
 ['fee','disc'].forEach(i=>$('#'+i).oninput=ticket);
 $('#slipIn').onchange=e=>{const file=e.target.files[0];if(!file)return;const img=new Image(),r=new FileReader();r.onload=()=>{img.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,900/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);slip=c.toDataURL('image/jpeg',.72);$('#slipPrev').src=slip;$('#slipPrev').hidden=false;$('#slipTxt').textContent='แนบแล้ว';if(F.paid!=='จ่ายแล้ว'){F.paid='จ่ายแล้ว';chips();ticket()}};img.src=r.result};r.readAsDataURL(file)};
-function ticket(){if(!F)return;const c=calc();$('#ticket').innerHTML=`<h3>สรุปออเดอร์</h3>${c.lines.length?c.lines.map(l=>`<div class="row"><span>${esc(l.p.name)} × ${l.q}</span><span>${baht(l.sum)}</span></div>`).join(''):'<p class="muted">ยังไม่ได้เลือกสินค้า</p>'}
-${c.corp?`<div class="row"><span class="tag ok">ใช้ราคาองค์กร</span><span></span></div>`:F.ctype==='องค์กร'&&c.units?`<div class="muted">อีก ${S.corpMin-c.units} หน่วยจะได้ราคาองค์กร</div>`:''}
+function ticket(){if(!F)return;const c=calc();const h=$('#bagHint');if(h)h.textContent=c.promo?`ได้ถุงของขวัญฟรี ${c.sets} ใบ (${c.sets} เซ็ต)${c.paidBags?` · เกินมา ${c.paidBags} ใบคิดใบละ ${S.giftBag}`:''}`:c.sets?`อีก ${S.freeBagSets-c.sets} เซ็ตได้ถุงของขวัญฟรีทุกเซ็ต`:'';
+ $('#ticket').innerHTML=`<h3>สรุปออเดอร์</h3>${c.lines.length?c.lines.map(l=>`<div class="row"><span>${esc(l.p.name)} × ${l.q}</span><span>${baht(l.sum)}</span></div>`).join(''):'<p class="muted">ยังไม่ได้เลือกสินค้า</p>'}
+${c.free?`<div class="row"><span>🎁 ถุงของขวัญ × ${c.free} <span class="tag ok">ฟรี</span></span><span>${baht(0)}</span></div>`:''}${c.paidBags?`<div class="row"><span>🎁 ถุงของขวัญ × ${c.paidBags}</span><span>${baht(c.bagFee)}</span></div>`:''}
 <div class="row"><span>ค่าส่ง (${esc(F.ship)})</span><span>${baht(c.fee)}</span></div>${c.disc?`<div class="row"><span>ส่วนลด</span><span>−${baht(c.disc)}</span></div>`:''}
-<div class="total"><span style="font-size:16px;color:var(--mute)">${c.units} หน่วย</span><span>${baht(c.total)}</span></div>
+<div class="total"><span style="font-size:16px;color:var(--mute)">${c.jars} กระปุก${c.sets?` · ${c.sets} เซ็ต`:''}</span><span>${baht(c.total)}</span></div>
 <p class="muted" style="margin:6px 0 12px">${esc(F.paid)}${F.extras.length?' · '+esc(F.extras.join(', ')):''}</p>
 <div class="acts"><button type="button" class="btn" id="tCopy">คัดลอกสรุปส่งลูกค้า</button><button type="button" class="btn pri" id="tSave">บันทึกออเดอร์</button></div>`;$('#tSave').onclick=submit;$('#tCopy').onclick=()=>copy(custMsg(formOrder(c)))}
-function formOrder(c){return{name:$('#cName').value.trim(),phone:$('#cPhone').value.trim(),channel:F.channel,ctype:F.ctype,ship:F.ship,date:$('#dDate').value,addr:$('#addr').value.trim(),extras:F.extras,card:$('#cardMsg').value.trim(),note:$('#note').value.trim(),paid:F.paid==='จ่ายแล้ว',items:c.lines.map(l=>({id:l.p.id,name:l.p.name,pack:l.p.pack,mix:l.p.mix,q:l.q,p:l.pr})),fee:c.fee,disc:c.disc,total:c.total,units:c.units}}
-function custMsg(o){return `สรุปออเดอร์ LOOK CHAN Dessert${o.no?' #'+o.no:''}\nคุณ${o.name||'-'}\n${o.items.map(i=>`• ${i.name} × ${i.q}`).join('\n')}\nค่าส่ง ${baht(o.fee)}${o.disc?`\nส่วนลด ${baht(o.disc)}`:''}\nรวม ${baht(o.total)}\n${o.ship} · ${thDate(o.date)}\n${o.paid?'ชำระแล้ว ขอบคุณค่ะ 🙏':'รบกวนโอนและส่งสลิปด้วยนะคะ'}`}
-async function submit(){const c=calc(),o=formOrder(c);if(!o.name)return toast('ใส่ชื่อลูกค้าก่อน'),$('#cName').focus();if(!c.units)return toast('ยังไม่ได้เลือกสินค้า');if(!o.date)return toast('เลือกวันส่ง'),$('#dDate').focus();if(F.ship==='Grab/Lalamove'&&$('#fee').value==='')return toast('กรอกค่าส่ง Grab/Lalamove'),$('#fee').focus();
+function formOrder(c){const items=c.lines.map(l=>({id:l.p.id,name:l.p.name,mix:l.p.mix,set:l.p.set?1:0,q:l.q,p:l.pr}));if(c.free)items.push({id:'giftbag_free',name:'🎁 ถุงของขวัญ (ฟรี)',mix:{},q:c.free,p:0});if(c.paidBags)items.push({id:'giftbag',name:'🎁 ถุงของขวัญ',mix:{},q:c.paidBags,p:S.giftBag});
+ return{name:$('#cName').value.trim(),phone:$('#cPhone').value.trim(),channel:F.channel,ctype:F.ctype,ship:F.ship,date:$('#dDate').value,addr:$('#addr').value.trim(),extras:F.extras,card:$('#cardMsg').value.trim(),note:$('#note').value.trim(),paid:F.paid==='จ่ายแล้ว',items,fee:c.fee,disc:c.disc,total:c.total,units:c.jars}}
+function custMsg(o){return `LOOKCHAN | Christmas Collection 🎄\nสรุปออเดอร์${o.no?' #'+o.no:''}\nคุณ${o.name||'-'}\n${o.items.map(i=>`• ${i.name} × ${i.q}`).join('\n')}\nค่าส่ง ${baht(o.fee)}${o.disc?`\nส่วนลด ${baht(o.disc)}`:''}\nรวม ${baht(o.total)}\n${o.ship} · ${thDate(o.date)}\n${o.paid?'ชำระแล้ว ขอบคุณค่ะ 🙏':'รบกวนโอนและส่งสลิปด้วยนะคะ'}\nWHAT WE SEE, YOU TASTE.💛`}
+async function submit(){const c=calc(),o=formOrder(c);if(!o.name)return toast('ใส่ชื่อลูกค้าก่อน'),$('#cName').focus();if(!c.jars)return toast('ยังไม่ได้เลือกสินค้า');if(!o.date)return toast('เลือกวันส่ง'),$('#dDate').focus();if(F.ship==='Grab/Lalamove'&&$('#fee').value==='')return toast('กรอกค่าส่ง Grab/Lalamove'),$('#fee').focus();
  const j=await run('create',{order:o,slip:API?slip:null});if(j){toast('บันทึก '+(j.order?.no||j.orders?.[0]?.no||'')+' แล้ว');resetForm()}}
 function resetForm(){F=blank();slip=null;$('#f').reset();$('#slipPrev').hidden=true;$('#slipTxt').textContent='ยังไม่ได้แนบ';$('#dDate').value=today();chips();renderProds();shipChanged();uiBits();ticket()}
 
@@ -310,19 +318,22 @@ $('#olist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;co
 
 /* ---------- back office ---------- */
 function renderPack(){const d=$('#pDate').value,st=$('#pStat').value;const day=O.filter(o=>o.date===d);const todo=day.filter(o=>o.status==='รอทำ');
- const need={jar:{},bag:{}},duo={jar:0,bag:0};todo.forEach(o=>o.items.forEach(i=>{const pk=i.pack in need?i.pack:'jar';Object.entries(i.mix||{}).forEach(([f,n])=>need[pk][f]=(need[pk][f]||0)+n*i.q);if(Object.keys(i.mix||{}).length>1)duo[pk]+=i.q}));
- $('#tally').innerHTML=Object.entries(PACKS).map(([pk,lbl])=>`<div class="pcard" style="background:${pk==='jar'?'#6a4510':'#9a6a2e'}"><h4>ต้องทำ · ${lbl}</h4>${FLAV.map(f=>`<div class="fl"><span>${esc(f.name)}</span><span class="n">${need[pk][f.id]||0}</span></div>`).join('')}<small>${duo[pk]?`รวมแพคคู่ ${duo[pk]} ชุด (จับคู่ 2 รส)`:'ไม่มีแพคคู่'}</small></div>`).join('')+`<div class="pcard" style="background:var(--wine)"><h4>ออเดอร์ส่ง${thDate(d)}</h4><span class="n">${day.length}</span><small>รอทำ ${todo.length} · แพ็คแล้ว ${day.filter(o=>o.status==='แพ็คแล้ว').length} · ส่งแล้ว ${day.filter(o=>o.status==='ส่งแล้ว').length}</small></div>`;
+ const need={},sets={},bags={paid:0,free:0};todo.forEach(o=>o.items.forEach(i=>{Object.entries(i.mix||{}).forEach(([f,n])=>need[f]=(need[f]||0)+n*i.q);if(i.set||/^set_/.test(i.id))sets[i.name]=(sets[i.name]||0)+i.q;if(i.id==='giftbag')bags.paid+=i.q;if(i.id==='giftbag_free')bags.free+=i.q}));
+ const nb=bags.paid+bags.free,ns=Object.values(sets).reduce((a,n)=>a+n,0);
+ $('#tally').innerHTML=`<div class="pcard" style="background:#6a4510"><h4>ต้องทำ · กระปุกทั้งหมด</h4>${FLAV.map(f=>`<div class="fl"><span>${f.emo} ${esc(f.name)}</span><span class="n">${need[f.id]||0}</span></div>`).join('')}<small>รวมกระปุกที่อยู่ใน Gift Set แล้ว</small></div>`
+ +`<div class="pcard" style="background:#9a6a2e"><h4>จัดเซ็ต &amp; ถุงของขวัญ</h4>${ns?Object.entries(sets).map(([k,n])=>`<div class="fl"><span>${esc(k)}</span><span class="n" style="font-size:28px">${n}</span></div>`).join(''):'<div class="fl"><span>Gift Set</span><span class="n">0</span></div>'}<div class="fl"><span>🎁 ถุงของขวัญ</span><span class="n" style="font-size:28px">${nb}</span></div><small>${nb?`ฟรี ${bags.free} · คิดเงิน ${bags.paid}`:'ไม่มีถุงของขวัญ'}</small></div>`
+ +`<div class="pcard" style="background:var(--wine)"><h4>ออเดอร์ส่ง${thDate(d)}</h4><span class="n">${day.length}</span><small>รอทำ ${todo.length} · แพ็คแล้ว ${day.filter(o=>o.status==='แพ็คแล้ว').length} · ส่งแล้ว ${day.filter(o=>o.status==='ส่งแล้ว').length}</small></div>`;
  const L=day.filter(o=>!st||o.status===st);$('#lanes').innerHTML=L.length?OPT.ship.map(s=>{const g=L.filter(o=>o.ship===s);return g.length?`<div class="lane"><h3>${esc(s)} <span class="tag">${g.length}</span></h3><div class="olist">${g.map(o=>oCard(o,1)).join('')}</div></div>`:''}).join(''):`<div class="empty">ไม่มีออเดอร์ส่ง${thDate(d)}${st?' ที่สถานะ '+esc(st):''}</div>`}
 ['pDate','pStat'].forEach(i=>$('#'+i).oninput=renderPack);
 $('#lanes').onclick=e=>{const b=e.target.closest('[data-st]');if(b)run('update',{no:b.dataset.no,patch:{status:b.dataset.st}})};
 
 /* ---------- settings ---------- */
-function renderSet(){$('#setProd').innerHTML=S.products.map((p,i)=>`<tr><td><input data-k="name" data-i="${i}" value="${esc(p.name)}"></td><td><input class="num" data-k="price" data-i="${i}" inputmode="numeric" value="${esc(p.price)}"></td><td><input class="num" data-k="corp" data-i="${i}" inputmode="numeric" value="${esc(p.corp)}"></td><td><input class="num" data-k="per" data-i="${i}" inputmode="numeric" value="${esc(p.per)}"></td></tr>`).join('');
- $('#sCorpMin').value=S.corpMin;$('#sParcel').value=S.parcel;$('#sUsers').value='';$('#sUsers').placeholder=USERS.map(n=>n+':••••').join(', ')+'  (เว้นว่าง = ไม่เปลี่ยน)';
+function renderSet(){$('#setProd').innerHTML=S.products.map((p,i)=>`<tr><td><input data-k="name" data-i="${i}" value="${esc(p.name)}"></td><td><input class="num" data-k="price" data-i="${i}" inputmode="numeric" value="${esc(p.price)}"></td></tr>`).join('');
+ $('#sGiftBag').value=S.giftBag;$('#sFreeSets').value=S.freeBagSets;$('#sParcel').value=S.parcel;$('#sUsers').value='';$('#sUsers').placeholder=USERS.map(n=>n+':••••').join(', ')+'  (เว้นว่าง = ไม่เปลี่ยน)';
  $('#dataNote').textContent=API?'ข้อมูลทั้งหมดเก็บใน Google Sheet ทั้งทีมเห็นชุดเดียวกัน':'ตอนนี้เป็นโหมดทดลอง ข้อมูลเก็บในเครื่องนี้เท่านั้น';
  const a=$('#sSheet');a.hidden=!S.sheetUrl;if(S.sheetUrl)a.href=S.sheetUrl}
-$('#sSave').onclick=()=>{const s=JSON.parse(JSON.stringify(S));$$('#setProd input').forEach(x=>{const p=s.products[+x.dataset.i],k=x.dataset.k,v=x.value.trim();p[k]=k==='name'?(v||p.name):k==='price'?(+v||p.price):(v===''?'':+v||'')});
- s.corpMin=+$('#sCorpMin').value||s.corpMin;s.parcel=+$('#sParcel').value||0;
+$('#sSave').onclick=()=>{const s=JSON.parse(JSON.stringify(S));$$('#setProd input').forEach(x=>{const p=s.products[+x.dataset.i],k=x.dataset.k,v=x.value.trim();p[k]=k==='name'?(v||p.name):(v===''?p.price:+v||0)});
+ s.v=2;s.giftBag=$('#sGiftBag').value===''?s.giftBag:+$('#sGiftBag').value||0;s.freeBagSets=+$('#sFreeSets').value||s.freeBagSets;s.parcel=+$('#sParcel').value||0;
  let users=null;const raw=$('#sUsers').value.trim();if(raw){users=raw.split(',').map(x=>x.split(':').map(y=>y.trim())).filter(x=>x[0]&&/^\d{4}$/.test(x[1]||'')).map(([n,p])=>({n,p}));if(!users.length)return toast('รูปแบบทีมไม่ถูก เช่น ฟลุ๊ค:1111, สนิม:2222');if(!users.some(u=>u.n===me.n))return toast('ต้องมีชื่อตัวเองอยู่ในทีมด้วย')}
  run('settings',{settings:s,users},'บันทึกการตั้งค่าแล้ว').then(j=>{if(j&&users){const mine=users.find(u=>u.n===me.n);me={n:mine.n,p:mine.p};ls.set('lc.me',me)}})};
 $('#sCopy').onclick=()=>{const h=['เลขที่','วันส่ง','ลูกค้า','เบอร์','ช่องทาง','วิธีส่ง','ที่อยู่','สินค้า','ค่าส่ง','ส่วนลด','ยอดรวม','จ่ายแล้ว','สถานะ','คอนดิชั่น','การ์ด','รับโดย'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';copy([h,...O.map(o=>[o.no,o.date,o.name,o.phone,o.channel,o.ship,o.addr,o.items.map(i=>i.name+' x'+i.q).join(' / '),o.fee,o.disc,o.total,o.paid?'Y':'N',o.status,o.extras.join('/'),o.card,o.by])].map(r=>r.map(q).join(',')).join('\n'))};

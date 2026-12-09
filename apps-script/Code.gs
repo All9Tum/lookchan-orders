@@ -7,15 +7,15 @@ const SH = { orders: 'Orders', settings: 'Settings', users: 'Users' };
 const COLS = ['no','createdAt','by','channel','ctype','name','phone','ship','date','addr','extras','card','note',
   'itemsText','units','fee','disc','total','paid','slipUrl','status','updatedBy','updatedAt','items'];
 const DEFAULT_SETTINGS = {
+  v: 2,
   products: [
-    {id:'jar_smoke',name:'กระปุก อบควันเทียน',pack:'jar',mix:{smoke:1},price:159,corp:'',per:''},
-    {id:'jar_choc',name:'กระปุก ช็อกโกแลต',pack:'jar',mix:{choc:1},price:169,corp:'',per:''},
-    {id:'bag_smoke',name:'ถุง อบควันเทียน',pack:'bag',mix:{smoke:1},price:89,corp:'',per:''},
-    {id:'bag_choc',name:'ถุง ช็อกโกแลต',pack:'bag',mix:{choc:1},price:99,corp:'',per:''},
-    {id:'duo_jar',name:'แพคคู่กระปุก (2 รส)',pack:'jar',mix:{smoke:1,choc:1},price:299,corp:'',per:'',special:1},
-    {id:'duo_bag',name:'แพคคู่ถุง (2 รส)',pack:'bag',mix:{smoke:1,choc:1},price:169,corp:'',per:'',special:1}
+    {id:'one_orig',name:'💚 Original',mix:{orig:1},price:149},
+    {id:'one_choc',name:'🤎 Chocolate',mix:{choc:1},price:159},
+    {id:'set_oo',name:'💚💚 Original Set',mix:{orig:2},price:289,set:1},
+    {id:'set_oc',name:'💚🤎 Mixed Set',mix:{orig:1,choc:1},price:299,set:1},
+    {id:'set_cc',name:'🤎🤎 Chocolate Set',mix:{choc:2},price:309,set:1}
   ],
-  corpMin: 20, parcel: 50
+  giftBag: 10, freeBagSets: 5, parcel: 50
 };
 const DEFAULT_USERS = [['ฟลุ๊ค','1234'],['สนิม','1234'],['ตาตั้ม','1234']];
 const EDITABLE = ['status','paid'];
