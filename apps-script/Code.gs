@@ -23,7 +23,7 @@ const EDITABLE = ['status','paid'];
 function setup() { ensure_(); }
 
 function ensure_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID'));
   let o = ss.getSheetByName(SH.orders);
   if (!o) {
     o = ss.insertSheet(SH.orders, 0);
@@ -53,16 +53,29 @@ function out_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function doGet() { return out_({ ok: true, app: 'LOOK CHAN orders' }); }
+function doGet(e) {
+  if (e && e.parameter && e.parameter.ping) return out_({ ok: true, app: 'LOOK CHAN orders' });
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('LOOK CHAN · รับออเดอร์')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
 
 function doPost(e) {
-  try {
-    const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    const ss = ensure_();
-    if (b.action === 'users') return out_({ ok: true, users: users_(ss).map(x => x.n) });
-    const me = users_(ss).find(x => x.n === b.user && String(x.p) === String(b.pin));
-    if (!me) return out_({ ok: false, error: 'PIN ไม่ถูก' });
+  let b = {};
+  try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) {}
+  return out_(handle_(b));
+}
 
+/** Called from the page served by doGet (google.script.run). */
+function api(body) { return JSON.stringify(handle_(JSON.parse(body || '{}'))); }
+
+function handle_(b) {
+  try {
+    const ss = ensure_();
+    if (b.action === 'users') return { ok: true, users: users_(ss).map(x => x.n) };
+    const me = users_(ss).find(x => x.n === b.user && String(x.p) === String(b.pin));
+    if (!me) return { ok: false, error: 'PIN ไม่ถูก' };
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -71,15 +84,15 @@ function doPost(e) {
       else if (b.action === 'update') update_(ss, b.no, b.patch || {}, me.n);
       else if (b.action === 'del') del_(ss, b.no);
       else if (b.action === 'settings') saveSettings_(ss, b.settings, b.users);
-      else if (b.action !== 'list') return out_({ ok: false, error: 'ไม่รู้จักคำสั่ง' });
+      else if (b.action !== 'list') return { ok: false, error: 'ไม่รู้จักคำสั่ง' };
       SpreadsheetApp.flush();
       res.settings = settings_(ss);
       res.orders = orders_(ss);
       res.users = users_(ss).map(x => x.n);
-      return out_(res);
+      return res;
     } finally { lock.releaseLock(); }
   } catch (err) {
-    return out_({ ok: false, error: String(err && err.message || err) });
+    return { ok: false, error: String(err && err.message || err) };
   }
 }
 
