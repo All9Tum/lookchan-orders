@@ -13,3 +13,7 @@
 4. คัดลอก Web app URL ใส่ `config.js`
 
 สลิปโอนเก็บในโฟลเดอร์ Google Drive ชื่อ `LOOK CHAN slips`
+
+## หน้าเว็บ (GitHub Pages)
+เผยแพร่จาก branch `gh-pages` → https://all9tum.github.io/lookchan-orders/ (ลิงก์สั้น https://tinyurl.com/lookchan-app)
+อัปเดตหน้าเว็บ: `git push origin main && git push origin main:gh-pages`
