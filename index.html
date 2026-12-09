@@ -52,11 +52,16 @@ header .btn{min-height:36px;background:#fff;color:#6a4510;border-color:#efdfc4}
 .ribbon{height:12px;background:radial-gradient(circle,#e3a437 1.2px,transparent 1.6px) 0 0/12px 12px,#8e1c24;border-bottom:2px solid #e3a437}
 .mode{font-size:13px;text-align:center;padding:4px;background:var(--soft);color:var(--mute)}
 @media(max-width:420px){.who{display:none}header img{height:50px}}
-nav.tabs{position:fixed;inset:auto 0 0 0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{min-height:64px;border:0;background:none;cursor:pointer;font-size:14px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-nav.tabs button svg{width:22px;height:22px}
-nav.tabs button.on{color:var(--wine);font-weight:600}
-@media(min-width:900px){body{padding-bottom:0}nav.tabs{position:sticky;top:0;inset:auto;border:0;border-bottom:1px solid var(--line);grid-template-columns:repeat(4,max-content);justify-content:center;gap:8px}nav.tabs button{flex-direction:row;min-height:52px;padding:0 18px;font-size:15px}}
+nav.tabs{position:fixed;inset:auto 0 0 0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(60,30,10,.06)}
+nav.tabs .tb{min-height:64px;border:0;background:none;cursor:pointer;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;white-space:nowrap}
+nav.tabs .tb svg{width:22px;height:22px}
+nav.tabs .tb.on{color:var(--wine);font-weight:600}
+nav.tabs .fab{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;cursor:pointer;font-size:13px;color:var(--mute);padding-bottom:6px}
+nav.tabs .fab.on{color:var(--wine);font-weight:600}
+nav.tabs .fab span{width:64px;height:64px;margin-top:-26px;border-radius:50%;background:var(--wine);color:#fff;display:grid;place-items:center;border:4px solid var(--card);box-shadow:0 0 0 2px var(--gold),0 6px 14px rgba(142,28,36,.35);transition:transform .15s}
+nav.tabs .fab span svg{width:30px;height:30px}
+nav.tabs .fab:active span{transform:scale(.94)}
+@media(min-width:900px){body{padding-bottom:0}nav.tabs{position:sticky;top:0;inset:auto;border:0;border-bottom:1px solid var(--line);box-shadow:none;grid-template-columns:repeat(5,max-content);justify-content:center;align-items:center;gap:8px}nav.tabs .tb{flex-direction:row;min-height:52px;padding:0 16px;font-size:15px;gap:6px}nav.tabs .fab{order:-1;flex-direction:row;padding:0 6px;font-size:15px;gap:8px}nav.tabs .fab span{width:40px;height:40px;margin:0;border-width:0;box-shadow:0 0 0 2px var(--gold)}nav.tabs .fab span svg{width:22px;height:22px}}
 </style>
 <header><div class="wrap"><img src="logo.png" alt="LOOK CHAN Dessert"><h1>ระบบรับออเดอร์</h1><span class="who" id="who"></span><button class="btn" id="logout">ออก</button></div></header>
 <div class="ribbon" aria-hidden="true"></div>
@@ -278,7 +283,7 @@ async function call(action,data={}){
  if(!r.ok)throw new Error('เชื่อมต่อไม่ได้ ('+r.status+')');return r.json()}
 async function run(action,data,okMsg){if(busy)return null;busy=true;$$('.pri').forEach(b=>b.disabled=true);
  try{const j=await call(action,data);if(!j.ok){if(/PIN/.test(j.error||'')){me=null;ls.set('lc.me',null);showLogin()}toast(j.error||'ไม่สำเร็จ');return null}
-  if(j.settings)S=normSet(j.settings);if(j.orders)O=j.orders.map(normOrder);if(j.users)USERS=j.users;if(okMsg)toast(okMsg);refreshView();return j}
+  if(j.settings){const had=S.sheetUrl;S=normSet(j.settings);if(!had&&S.sheetUrl)go(cur)}if(j.orders)O=j.orders.map(normOrder);if(j.users)USERS=j.users;if(okMsg)toast(okMsg);refreshView();return j}
  catch(e){toast('ออฟไลน์หรือเซิร์ฟเวอร์ไม่ตอบ ลองใหม่อีกครั้ง');return null}
  finally{busy=false;$$('.pri').forEach(b=>b.disabled=false)}}
 function normSet(s){const d=JSON.parse(JSON.stringify(DEF));if(!s||(+s.v||0)<3)return Object.assign(d,{sheetUrl:s?.sheetUrl||''});const o=Object.assign(d,s);if(!Array.isArray(o.products)||!o.products.length)o.products=DEF.products;return o}
@@ -297,12 +302,14 @@ $('#lgGo').onclick=doLogin;$('#lgPin').onkeydown=e=>{if(e.key==='Enter')doLogin(
 $('#logout').onclick=()=>{me=null;ls.set('lc.me',null);pick=null;showLogin()};
 
 /* ---------- tabs ---------- */
-const ic={new:'<path d="M12 5v14M5 12h14"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/>',pack:'<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'};
+const ic={sheet:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>',new:'<path d="M12 5v14M5 12h14"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/>',pack:'<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'};
 const TABS=[['new','รับออเดอร์'],['list','ออเดอร์'],['pack','หลังบ้าน'],['set','ตั้งค่า']];
 let cur='new';
-function go(t){if(!TABS.some(x=>x[0]===t))t='new';cur=t;$$('.view').forEach(v=>v.hidden=v.id!=='v-'+t);$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k===t?'on':''}" data-t="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>${l}</button>`).join('');refreshView()}
+function go(t){if(!TABS.some(x=>x[0]===t))t='new';cur=t;$$('.view').forEach(v=>v.hidden=v.id!=='v-'+t);
+ const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>`,tb=k=>`<button class="tb${k===t?' on':''}" data-t="${k}">${svg(k)}${TABS.find(x=>x[0]===k)[1]}</button>`;
+ $('#tabs').innerHTML=tb('list')+tb('pack')+`<button class="fab${t==='new'?' on':''}" data-t="new" aria-label="รับออเดอร์ใหม่"><span>${svg('new')}</span>รับออเดอร์</button>`+(S.sheetUrl?`<a class="tb" href="${esc(S.sheetUrl)}" target="_blank" rel="noopener">${svg('sheet')}Sheet</a>`:`<button class="tb" data-sheet>${svg('sheet')}Sheet</button>`)+tb('set');refreshView()}
 function refreshView(){({list:renderList,pack:renderPack,set:renderSet,new:()=>{renderProds();ticket()}})[cur]?.()}
-$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;go(b.dataset.t);scrollTo(0,0);if(!GAS)try{history.replaceState(null,'','#'+b.dataset.t)}catch(x){}};
+$('#tabs').onclick=e=>{if(e.target.closest('[data-sheet]'))return toast(API?'กำลังโหลดลิงก์ Sheet ลองอีกครั้ง':'โหมดทดลองไม่มี Google Sheet');const b=e.target.closest('[data-t]');if(!b)return;go(b.dataset.t);scrollTo(0,0);if(!GAS)try{history.replaceState(null,'','#'+b.dataset.t)}catch(x){}};
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 document.addEventListener('click',e=>{if(e.target.closest('[data-refresh]'))run('list',{},'อัปเดตแล้ว')});
 
